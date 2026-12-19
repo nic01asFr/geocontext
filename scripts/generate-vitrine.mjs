@@ -212,6 +212,7 @@ const html = `<!doctype html>
 ${[hero, chiffres, constat, contextes, sequence, points, architecture, exploitation, technique, usages, savoir, journal, docs].filter(Boolean).join("\n\n")}
 </main>
 <footer><div class="wrap"><p>${e(p.pied ?? "")}</p></div></footer>
+<script src="https://nic01asfr.github.io/reseau.js" data-projet="geocontext" defer></script>
 </body>
 </html>
 `;
