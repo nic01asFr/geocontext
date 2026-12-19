@@ -1,3 +1,5 @@
+> **Fork** de / of [ignfab/geocontext](https://github.com/ignfab/geocontext). Fiche dans le catalogue de nic01asFr / Catalogue entry: [français](https://nic01asfr.github.io/projets/#p-geocontext) · [English](https://nic01asfr.github.io/en/projets/#p-geocontext). Vitrine / Showcase: [nic01asfr.github.io/geocontext/](https://nic01asfr.github.io/geocontext/).
+
 # geocontext
 
 Un serveur MCP expérimental fournissant du contexte spatial pour les LLM.
