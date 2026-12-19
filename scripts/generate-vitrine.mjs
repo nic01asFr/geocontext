@@ -189,7 +189,7 @@ const css = `
   footer { border-top:1px solid var(--line); padding:28px 0 48px; color:var(--muted); font-size:.9rem; background:var(--bg2); }
   .skip { position:absolute; left:-999px; } .skip:focus { left:8px; top:8px; background:var(--bg); padding:6px 10px; z-index:9; }`;
 
-const html = `<!doctype html>
+const brut = `<!doctype html>
 <!-- Généré par scripts/generate-vitrine.mjs depuis vitrine.json : ne pas modifier à la main. -->
 <html lang="fr">
 <head>
@@ -217,6 +217,12 @@ ${[hero, chiffres, constat, contextes, sequence, points, architecture, exploitat
 </html>
 `;
 
+// Référencement commun aux vitrines (scripts/seo.mjs, scripts/seo.json) : description
+// courte, canonical, Open Graph, données structurées ; sitemap et llms.txt à côté de la page.
+const seo = JSON.parse(fs.readFileSync(path.join(racine, "scripts", "seo.json"), "utf8"));
+const { completerPage, ecrireAnnexes } = await import("./seo.mjs");
+const html = completerPage(brut, seo, seo.pages[0]);
+
 if (erreurs.length) { console.error("Vitrine non générée :\n- " + erreurs.join("\n- ")); process.exit(1); }
 const cible = path.join(dossier, "index.html");
 if (process.argv.includes("--verifier")) {
@@ -226,4 +232,5 @@ if (process.argv.includes("--verifier")) {
 } else {
   fs.writeFileSync(cible, html);
   console.log("écrit", path.relative(racine, cible), `(${html.length} octets)`);
+  ecrireAnnexes(dossier, seo);
 }
