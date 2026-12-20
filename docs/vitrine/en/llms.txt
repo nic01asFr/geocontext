@@ -1,0 +1,110 @@
+# geocontext
+
+> MCP server giving an AI assistant and a map the same territorial context, read on demand from the Géoplateforme and re-read before being stated.
+
+geocontext gives an assistant, or a person in front of a map, the same territorial context: where one is, what data exists there, which is loaded. Data is read on demand from its producer, mainly the Géoplateforme, and what is displayed is re-read before being stated.
+
+- Source code: https://github.com/nic01asFr/geocontext
+- Licence: MIT
+- Page: https://nic01asfr.github.io/geocontext/docs/vitrine/en/
+
+## A shared, re-read territorial context
+
+Asked about a place, an assistant readily produces a plausible but wrong answer: an approximate zoning, an invented number of buildings, a misplaced municipal boundary.
+
+Plugging geographic APIs in directly is not enough: their answers are bulky (geometries, thousands of objects) and ill-suited to a language model. And an answer such as “it is shown on the map” is only true if someone checked.
+
+- The context is the interface : Navigating, choosing a theme, loading data: these steps are the same for a person clicking and for a model calling a tool. The current context determines what is offered next.
+- Allowed values rather than names to guess : Seven tools, always listed. Their descriptions and value lists (themes, actions, layers) are recomputed from the context, which limits invented names. They never disappear: some clients do not re-read the tool list during a conversation.
+- Geometries do not go through MCP : A result holds counts, statistics and a layer description (service, layer, filter, style). The page fetches the objects itself from the Géoplateforme (the server only keeps a tile cache on disk): answers stay short.
+- Inside, straddling, outside: and it says so : For the layers concerned, each object is classified with its exact geometry and the exact outline of the territory. Excluded objects are listed. Beyond a checkable volume, the answer is an explicit refusal, with no approximate total.
+- Display, re-read, acknowledge : The server does not know what is displayed. A display operation is carried out by the page, which re-reads the real state (counts, visible layers) and acknowledges it; without an acknowledgement, the tool returns an error.
+- Saying what is missing : A missing value is reported as missing, an object without a reliable position is flagged, an unreachable source gives an error rather than an empty result.
+
+## One shared context, two modes of use
+
+For each connection, the server keeps a navigation context: the territory, the theme, the data and the loaded layers. Each mode has an actor (the model, which calls the tools) and a surface (what displays). All of them read and modify that same context.
+
+- 7 MCP tools, always listed
+- 49 declared sources, 10 themes
+- 8 services queried on demand
+- 4 ways into the same context
+- MCP client : Claude Desktop, Cursor or the Inspector connect over stdio or HTTP and receive seven tools whose allowed values depend on the context. The model is the client’s.
+- MCP App : An embeddable map (ui://geocontext-map) that compatible clients can show in the conversation. It does not use the display acknowledgement and has not been tested in a real client.
+- Built-in agent : A server-side loop, with a model chosen by the operator (a “chat completions” style API). Same tools, same session as the page.
+- Web interface : Map, tables, filters, representations and export. It talks to the server like an MCP client, re-reads what it displays and acknowledges it; its chat also accepts direct commands, with no model.
+
+## What it looks like
+
+Screenshots of the web interface on the municipality of Cassis (13022) and one of its parcels, with the real Géoplateforme data at capture time (October 2026). The figures quoted are those of these screenshots.
+
+- A municipality and its themes : The territorial trail (region › department › EPCI › municipality) gives the position; the left panel lists the themes available at that level, with the number of layers. What is offered next depends on that position, for the person as for the model.
+- Exact membership of the territory : 88 zones are kept. Five objects brought in by the bounding box, with nothing in common with the exact outline, are excluded and listed; twenty objects straddle the boundary and are flagged. An approximate total would be wrong with nothing to show it.
+- Filter, and check : Filter “zone type = U”: 39 of 88. After each filter, the page compares the number of objects read on the map with the table; if they differ, the operation is cancelled with a message. Here, both agree.
+- At parcel level : The exact geometry of parcel 13022000CE0185 is used as an intersection filter: four BD TOPO buildings, three residential and one commercial; “map checked 4 / 4” means the map was re-read. Zones and buildings were compared with an independent computation on four parcels.
+- Representations for points : 2,385 energy performance diagnoses (ADEME) aggregated into 150 m hexagons; one diagnosis without a reliable position is flagged and hidden by default. Circles, heat, hexagons and grid are offered for points only: a representation is offered only when it makes sense for the data.
+- The built-in agent : Asked “How many buildings on parcel 13022000CE0185, and what are they used for?”, the agent chains the same tools as an MCP client. A first filter was refused by the page; the agent retried with the right field, and the failed step stays visible. The answer matches the displayed table.
+
+## Try it
+
+After a local build (npm install, npm run build), the server connects to an MCP client over stdio, or serves the web interface over HTTP. The built-in agent is optional.
+
+```
+{ "mcpServers": { "geocontext": { "command": "node", "args": ["/chemin/vers/geocontext/dist/index.js"] } } }
+```
+
+```
+npm install && npm run build
+TRANSPORT_TYPE=http npm start      # → http://localhost:3000
+```
+
+```
+AGENT_LLM_BASE_URL=… AGENT_LLM_MODEL=… AGENT_LLM_API_KEY=…
+```
+- [Technical guide](https://github.com/nic01asFr/geocontext/blob/fix/agent-harnais-2026-10-25/docs/guide-technique.md)
+- [Architecture](https://github.com/nic01asFr/geocontext/blob/fix/agent-harnais-2026-10-25/docs/architecture.md)
+
+## The navigation cycle
+
+- Navigate : A name, an INSEE code, coordinates, a parcel identifier: the context takes the territory, its extent and, for a parcel, its exact geometry.
+- Choose a theme : Planning, cadastre, risks, buildings, energy… depending on the current level.
+- Load data : The registry finds the sources, builds the request, returns counts and a layer description.
+- Filter, compare : Display operations are re-read on the map before being confirmed.
+- Go back : A stack of 20 states allows going back.
+
+## When it matters
+
+- Reading a territory : Navigate from region to municipality, browse the available themes, load zones or risks, filter and read the excluded objects.
+- Looking at a parcel : Zoning and buildings found by intersection with the parcel’s exact geometry, counts re-read on the map.
+- Asking through an assistant : An MCP client or the built-in agent use the same tools as the page and act on the same session: what they do shows on screen.
+
+## Two modes, two operating conditions
+
+What separates the two modes is not the transport but who provides the interface and the model. An MCP client can also use HTTP: network exposure then applies to it too.
+
+## For technical teams
+
+What may interest a team wishing to reuse or adapt part of the approach.
+
+## What’s new
+
+- 2026-10-25 : Parcel navigation with exact geometry (zoning and buildings by intersection), agent display acknowledgement, explicit refusal of navigation to a building, documentation and showcase.
+
+## What is checked
+
+- Exact membership at municipality, EPCI and department levels, compared with an independent computation.
+- Parcel: zones and buildings compared with an independent computation on four parcels of one municipality.
+- Filters, representations and visible area, played in a browser, with the map re-read.
+- Offline tests (registry, executors, geometric pivot): 58 of 58. Integration tests call the real Géoplateforme and depend on its availability; one of them fails because of the upstream service.
+
+## What is not yet
+
+- Region: independent comparison not finished. Building level: not navigable (explicit refusal).
+- DVF: counting only; SIRENE: unreachable from the test environment; some parcel sources: explicit error.
+- Sum of hexagonal cells: cannot be re-read through the map. MCP App: not tested in a real client, and with no display acknowledgement.
+
+## Before wider use
+
+- It is a prototype: authentication and rights management to be added (none today), agent cost tracking, map component version to pin, no service recovery, dependence on upstream services.
+- No legal value: consult the official source for any act (zoning, easement, transaction). No semantic search: keyword search only.
+- Prototype derived from the mborne/geocontext project (ignfab incubation). Data: Géoplateforme (IGN), Géoportail de l’urbanisme, Géorisques, RNB, ADEME, among others, read on demand. Basemap: IGN, Géoplateforme.

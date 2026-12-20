@@ -1,10 +1,110 @@
 # geocontext
 
-> Serveur MCP expérimental : le même contexte territorial pour un assistant et pour une carte, avec des données lues chez leur producteur.
+> Serveur MCP qui donne à un assistant IA et à une carte le même contexte territorial, lu à la demande sur la Géoplateforme et relu avant d’être affirmé.
 
-- Dépôt / Repository: https://github.com/nic01asFr/geocontext
-- Vitrine (fr): https://nic01asfr.github.io/geocontext/docs/vitrine/
+geocontext donne à un assistant, ou à une personne devant une carte, le même contexte territorial : où l’on est, quelles données existent là, lesquelles sont chargées. Les données sont lues à la demande chez leur producteur, principalement sur la Géoplateforme, et ce qui est affiché est relu avant d’être affirmé.
+
+- Code source: https://github.com/nic01asFr/geocontext
 - Licence: MIT
-- Hub: https://nic01asfr.github.io/ · https://nic01asfr.github.io/api/reseau.json
+- Page: https://nic01asfr.github.io/geocontext/docs/vitrine/
 
-La documentation technique est dans le README du dépôt. / The technical documentation is in the repository README.
+## Un contexte territorial partagé, et relu
+
+Interrogé sur un lieu, un assistant produit volontiers une réponse plausible mais fausse : un zonage approximatif, un nombre de bâtiments inventé, une limite communale mal placée.
+
+Brancher directement des API géographiques ne suffit pas : leurs réponses sont volumineuses (géométries, milliers d’objets) et mal adaptées à un modèle de langage. Et une réponse du type « c’est affiché sur la carte » n’est vraie que si quelqu’un l’a vérifié.
+
+- Le contexte est l’interface : Naviguer, choisir un thème, charger une donnée : ces étapes sont les mêmes pour une personne qui clique et pour un modèle qui appelle un outil. Le contexte courant détermine ce qui est proposé ensuite.
+- Des valeurs autorisées plutôt que des noms à deviner : Sept outils, toujours listés. Leurs descriptions et listes de valeurs (thèmes, actions, couches) sont recalculées selon le contexte, ce qui limite les noms inventés. Ils ne disparaissent jamais : certains clients ne relisent pas la liste d’outils en cours de conversation.
+- Les géométries ne passent pas par MCP : Un résultat contient des comptes, des statistiques et une description de couche (service, couche, filtre, style). La page récupère elle-même les objets chez la Géoplateforme (le serveur garde seulement un cache de tuiles sur disque) : les réponses restent courtes.
+- Dedans, à cheval, hors : et on le dit : Pour les couches concernées, chaque objet est classé avec sa géométrie exacte et le contour exact du territoire. Les écartés sont listés. Au-delà d’un volume contrôlable, la réponse est un refus explicite, sans total approché.
+- Afficher, relire, accuser : Le serveur ne sait pas ce qui est affiché. Une opération d’affichage est exécutée par la page, qui relit l’état réel (comptes, couches visibles) et l’accuse ; sans accusé, l’outil renvoie une erreur.
+- Dire ce qui manque : Une valeur absente est dite absente, un objet sans position fiable est signalé, une source injoignable donne une erreur et non un résultat vide.
+
+## Un contexte commun, deux modes d’usage
+
+Le serveur maintient, pour chaque connexion, un contexte de navigation : le territoire, le thème, les données et les couches chargées. Chaque mode a un acteur (le modèle, qui appelle les outils) et une surface (ce qui affiche). Tous lisent et modifient ce même contexte.
+
+- 7 outils MCP, toujours listés
+- 49 sources déclarées, 10 thèmes
+- 8 services interrogés à la demande
+- 4 accès au même contexte
+- Client MCP : Claude Desktop, Cursor ou l’Inspector se connectent en stdio ou en HTTP et reçoivent sept outils dont les valeurs autorisées dépendent du contexte. Le modèle est celui du client.
+- MCP App : Une carte embarquable (ui://geocontext-map) que les clients compatibles peuvent afficher dans la conversation. Elle ne passe pas par l’accusé d’affichage et n’a pas été testée dans un client réel.
+- Agent intégré : Une boucle côté serveur, avec un modèle au choix de l’exploitant (API de type « chat completions »). Mêmes outils, même session que la page.
+- Interface web : Carte, tableaux, filtres, représentations et export. Elle parle au serveur comme un client MCP, relit ce qu’elle affiche et l’accuse ; son chat accepte aussi des commandes directes, sans modèle.
+
+## Ce que ça donne
+
+Captures de l’interface web sur la commune de Cassis (13022) et l’une de ses parcelles, avec les données réelles de la Géoplateforme au moment de la capture (octobre 2026). Les nombres cités sont ceux de ces captures.
+
+- Une commune et ses thèmes : Le fil territorial (région › département › EPCI › commune) donne la position ; le panneau de gauche liste les thèmes disponibles pour ce niveau, avec le nombre de couches. Ce que l’on propose ensuite dépend de cette position, pour la personne comme pour le modèle.
+- Appartenance exacte au territoire : 88 zonages sont retenus. Cinq objets que le rectangle englobant ramenait, sans point commun avec le contour exact, sont écartés et listés ; vingt objets chevauchent la limite et sont marqués. Un total approché serait faux sans que rien ne le signale.
+- Filtrer, et vérifier : Filtre « type de zone = U » : 39 sur 88. Après chaque filtre, la page compare le nombre d’objets lus sur la carte à celui du tableau ; en cas d’écart, l’opération est annulée avec un message. Ici, les deux concordent.
+- Au niveau parcelle : La géométrie exacte de la parcelle 13022000CE0185 sert de filtre d’intersection : quatre bâtiments BD TOPO, trois résidentiels et un commercial ; « carte vérifiée 4 / 4 » indique que la carte a été relue. Zonages et bâtiments ont été comparés à un calcul indépendant sur quatre parcelles.
+- Des représentations pour les points : 2 385 diagnostics énergétiques (ADEME) agrégés en hexagones de 150 m ; un diagnostic sans position fiable est signalé et masqué par défaut. Cercles, chaleur, hexagones et grille ne sont proposés que pour des points : une représentation n’est proposée que si elle a un sens pour la donnée.
+- L’agent intégré : À la question « Combien de bâtiments sur la parcelle 13022000CE0185, et quels sont leurs usages ? », l’agent enchaîne les mêmes outils qu’un client MCP. Un premier filtre a été refusé par la page ; l’agent a repris avec le bon champ, et l’étape en échec reste visible. La réponse correspond au tableau affiché.
+
+## Essayer
+
+Après une construction locale (npm install, npm run build), le serveur se branche à un client MCP en stdio, ou sert l’interface web en HTTP. L’agent intégré est facultatif.
+
+```
+{ "mcpServers": { "geocontext": { "command": "node", "args": ["/chemin/vers/geocontext/dist/index.js"] } } }
+```
+
+```
+npm install && npm run build
+TRANSPORT_TYPE=http npm start      # → http://localhost:3000
+```
+
+```
+AGENT_LLM_BASE_URL=… AGENT_LLM_MODEL=… AGENT_LLM_API_KEY=…
+```
+- [Guide technique](https://github.com/nic01asFr/geocontext/blob/fix/agent-harnais-2026-10-25/docs/guide-technique.md)
+- [Architecture](https://github.com/nic01asFr/geocontext/blob/fix/agent-harnais-2026-10-25/docs/architecture.md)
+
+## Le cycle de navigation
+
+- Naviguer : Un nom, un code INSEE, des coordonnées, un identifiant de parcelle : le contexte prend le territoire, son emprise et, pour une parcelle, sa géométrie exacte.
+- Choisir un thème : Urbanisme, cadastre, risques, bâti, énergie… selon le niveau courant.
+- Charger une donnée : Le registre trouve les sources, construit la requête, renvoie comptes et description de couche.
+- Filtrer, comparer : Les opérations d’affichage sont relues sur la carte avant d’être confirmées.
+- Revenir : Une pile de 20 états permet de revenir en arrière.
+
+## Quand ça compte
+
+- Lire un territoire : Naviguer de la région à la commune, parcourir les thèmes disponibles, charger les zonages ou les risques, filtrer et lire les écartés.
+- Regarder une parcelle : Zonage et bâtiments retrouvés par intersection avec la géométrie exacte de la parcelle, comptes relus sur la carte.
+- Interroger avec un assistant : Un client MCP ou l’agent intégré utilisent les mêmes outils que la page et agissent sur la même session : ce qu’ils font se voit à l’écran.
+
+## Deux modes, deux conditions d’exploitation
+
+Ce qui sépare les deux modes n’est pas le transport mais qui fournit l’interface et le modèle. Un client MCP peut aussi passer par HTTP : l’exposition réseau vaut alors pour lui aussi.
+
+## Pour les équipes techniques
+
+Ce qui peut intéresser une équipe qui voudrait reprendre ou adapter une partie de l’approche.
+
+## Nouveautés
+
+- 2026-10-25 : Navigation par parcelle avec géométrie exacte (zonage et bâtiments par intersection), accusé d’affichage de l’agent, refus explicite de la navigation vers un bâtiment, documentation et vitrine.
+
+## Ce qui est vérifié
+
+- Appartenance exacte aux niveaux commune, EPCI et département, comparée à un calcul indépendant.
+- Parcelle : zonages et bâtiments comparés à un calcul indépendant sur quatre parcelles d’une commune.
+- Filtres, représentations et zone visible, joués dans un navigateur, avec relecture de la carte.
+- Tests hors réseau (registre, exécuteurs, pivot géométrique) : 58 sur 58. Les tests d’intégration appellent la Géoplateforme réelle et dépendent de sa disponibilité ; l’un d’eux échoue à cause de l’amont.
+
+## Ce qui ne l’est pas encore
+
+- Région : comparaison indépendante non terminée. Niveau bâtiment : non navigable (refus explicite).
+- DVF : comptage seul ; SIRENE : injoignable depuis l’environnement de test ; certaines sources parcelle : erreur explicite.
+- Somme des cellules hexagonales : non relisible par la carte. MCP App : non testée dans un client réel, et sans accusé d’affichage.
+
+## Avant un usage plus large
+
+- C’est un prototype : authentification et gestion des droits à ajouter (aucune aujourd’hui), suivi des coûts de l’agent, version du composant carte à figer, pas de reprise de service, dépendance aux services amont.
+- Aucune valeur juridique : consulter la source officielle pour tout acte (zonage, servitude, transaction). Pas de recherche sémantique : recherche par mots-clés uniquement.
+- Prototype issu du projet mborne/geocontext (incubation ignfab). Données : Géoplateforme (IGN), Géoportail de l’urbanisme, Géorisques, RNB, ADEME, entre autres, lues à la demande. Fonds de carte : IGN, Géoplateforme.

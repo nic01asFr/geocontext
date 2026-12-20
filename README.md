@@ -30,7 +30,7 @@ L'idée est ici d'**expérimenter la conception d'un MCP rendant les données et
 
 Au-delà des services unitaires du projet d'origine, cette version ajoute une **navigation territoriale** (région → département → EPCI → commune → parcelle), un **registre de 49 sources** réparties en 10 thèmes, une **interface web** (carte, tableaux, filtres, représentations), un **agent intégré** et une **MCP App**. Les données restent chez leur producteur.
 
-![Parcelle de Cassis : bâtiments BD TOPO, tableau et carte concordent](docs/vitrine/img/parcelle-batiments.webp)
+![Parcelle de Cassis : bâtiments BD TOPO, tableau et carte concordent](docs/vitrine/assets/parcelle-batiments.webp)
 
 - Présentation illustrée : [docs/vitrine/index.html](docs/vitrine/index.html)
 - Guide d'ensemble (architecture, méthode, MCP, agent) : [docs/guide-technique.md](docs/guide-technique.md)
@@ -82,7 +82,7 @@ Ensuite :
 |---|---|
 | [docs/guide-technique.md](docs/guide-technique.md) | Guide d'ensemble : architecture, méthode, MCP, agent |
 | [docs/vitrine/index.html](docs/vitrine/index.html) | Présentation illustrée |
-| [docs/vitrine/SPEC.md](docs/vitrine/SPEC.md) | Format de la fiche `vitrine.json` et génération de la page |
+| [site/README.md](site/README.md) | Contenu de la vitrine (`site/vitrine.json`) et sa construction |
 | [docs/structures.md](docs/structures.md) | Les pièces du dépôt : contexte, serveur MCP, MCP App, interface web |
 | [docs/dynamic-tools.md](docs/dynamic-tools.md) | Les sept outils et leurs valeurs contextuelles |
 | [docs/web-interface.md](docs/web-interface.md) | Interface web : disposition, tableaux, représentations, agent |

@@ -1,0 +1,17 @@
+{
+  "moteur": "1.0.0",
+  "nom": "geocontext",
+  "slug": "geocontext",
+  "description": {
+    "fr": "Serveur MCP qui donne à un assistant IA et à une carte le même contexte territorial, lu à la demande sur la Géoplateforme et relu avant d’être affirmé.",
+    "en": "MCP server giving an AI assistant and a map the same territorial context, read on demand from the Géoplateforme and re-read before being stated."
+  },
+  "og": "https://nic01asfr.github.io/geocontext/docs/vitrine/og.png",
+  "image": {
+    "src": "https://nic01asfr.github.io/geocontext/docs/vitrine/assets/commune.webp",
+    "alt": {
+      "fr": "Interface geocontext sur la commune de Cassis : liste des thèmes à gauche, fil territorial en haut, carte avec le contour de la commune.",
+      "en": "geocontext interface on the municipality of Cassis: list of themes on the left, territorial trail at the top, map with the municipal outline."
+    }
+  }
+}
